@@ -137,6 +137,24 @@ export default {
     usageOf: '已用 {used} / {limit}'
   },
 
+  groupQuotas: {
+    title: '分组额度',
+    description: '查看可用分组的上游账号池额度',
+    hint: '显示上游账号最近一次可用的额度窗口；不同平台的额度单位可能不同。',
+    empty: '暂无可查看的分组额度',
+    failedToLoad: '加载分组额度失败',
+    accounts: '{known}/{total} 个账号已获取额度',
+    knownAccounts: '{count} 个账号有此额度数据',
+    resetAt: '重置于 {time}',
+    updatedAt: '更新时间：{time}',
+    unknown: '暂无可用额度数据，可能需要账号产生一次成功请求后才能采样。',
+    status: {
+      available: '数据完整',
+      partial: '部分可用',
+      unknown: '暂无数据'
+    }
+  },
+
   // Onboarding Tour
   onboarding: {
     restartTour: '重新查看新手引导',

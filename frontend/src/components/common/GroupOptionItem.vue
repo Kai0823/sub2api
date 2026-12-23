@@ -42,6 +42,13 @@
         >
           {{ peakRateText }}
         </span>
+        <span
+          v-if="quotaSummary"
+          class="inline-flex max-w-48 items-center truncate rounded-full bg-gray-100 px-2 py-1 text-[11px] font-medium text-gray-600 dark:bg-dark-700 dark:text-gray-300"
+          :title="quotaSummary"
+        >
+          {{ quotaSummary }}
+        </span>
       </div>
       <!-- Checkmark -->
       <svg
@@ -78,6 +85,7 @@ interface Props {
   peakStart?: string
   peakEnd?: string
   peakRateMultiplier?: number
+  quotaSummary?: string
   description?: string | null
   selected?: boolean
   showCheckmark?: boolean

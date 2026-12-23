@@ -580,6 +580,7 @@
                 :subscription-type="(option as unknown as GroupOption).subscriptionType"
                 :rate-multiplier="(option as unknown as GroupOption).rate"
                 :user-rate-multiplier="(option as unknown as GroupOption).userRate"
+                :quota-summary="(option as unknown as GroupOption).quotaSummary"
                 :peak-rate-enabled="(option as unknown as GroupOption).peakRateEnabled"
                 :peak-start="(option as unknown as GroupOption).peakStart"
                 :peak-end="(option as unknown as GroupOption).peakEnd"
@@ -1179,6 +1180,7 @@
               :subscription-type="option.subscriptionType"
               :rate-multiplier="option.rate"
               :user-rate-multiplier="option.userRate"
+              :quota-summary="option.quotaSummary"
               :peak-rate-enabled="option.peakRateEnabled"
               :peak-start="option.peakStart"
               :peak-end="option.peakEnd"
@@ -1209,7 +1211,7 @@
 import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 
 const { t } = useI18n()
-import { keysAPI, authAPI, usageAPI, userGroupsAPI } from '@/api'
+import { keysAPI, authAPI, usageAPI, userGroupsAPI, groupQuotasAPI } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import BulkEditKeysModal from '@/components/keys/BulkEditKeysModal.vue'
@@ -1258,6 +1260,7 @@ interface GroupOption {
   peakRateMultiplier: number
   subscriptionType: SubscriptionType
   platform: GroupPlatform
+  quotaSummary?: string
 }
 
 const appStore = useAppStore()
@@ -1382,6 +1385,7 @@ let resetTimer: ReturnType<typeof setInterval> | null = null
 const usageStats = ref<Record<string, BatchApiKeyUsageStats>>({})
 const usageLoading = ref(false)
 const userGroupRates = ref<Record<number, number>>({})
+const groupQuotaSummaries = ref<Record<number, string>>({})
 
 const pagination = ref({
   page: 1,
@@ -1547,7 +1551,8 @@ const groupOptions = computed(() =>
     peakEnd: group.peak_end,
     peakRateMultiplier: group.peak_rate_multiplier,
     subscriptionType: group.subscription_type,
-    platform: group.platform
+    platform: group.platform,
+    quotaSummary: groupQuotaSummaries.value[group.id]
   }))
 )
 
@@ -1685,6 +1690,28 @@ const loadUserGroupRates = async () => {
     userGroupRates.value = await userGroupsAPI.getUserGroupRates()
   } catch (error) {
     console.error('Failed to load user group rates:', error)
+  }
+}
+
+const loadGroupQuotas = async () => {
+  try {
+    const summaries = await groupQuotasAPI.getAll()
+    const next: Record<number, string> = {}
+    for (const summary of summaries) {
+      if (summary.windows.length > 0) {
+        next[summary.group_id] = summary.windows
+          .slice(0, 2)
+          .map((window) => `${window.window}${window.label ? `/${window.label}` : ''} ${Math.round(window.remaining_percent)}%`)
+          .join(' · ')
+      } else if (summary.status === 'unknown') {
+        next[summary.group_id] = t('groupQuotas.status.unknown')
+      }
+    }
+    groupQuotaSummaries.value = next
+  } catch (error) {
+    // Quota display is supplemental; group selection remains usable if a
+    // provider quota probe is unavailable.
+    console.error('Failed to load group quotas:', error)
   }
 }
 
@@ -2111,6 +2138,7 @@ onMounted(() => {
   loadApiKeys()
   loadGroups()
   loadUserGroupRates()
+  loadGroupQuotas()
   loadPublicSettings()
   document.addEventListener('click', closeGroupSelector)
   resetTimer = setInterval(() => { now.value = new Date() }, 60000)

@@ -140,6 +140,24 @@ export default {
     usageOf: '{used} of {limit}'
   },
 
+  groupQuotas: {
+    title: 'Group Quotas',
+    description: 'View upstream quota windows for available groups',
+    hint: 'Shows the latest available quota windows from upstream accounts. Units vary by provider.',
+    empty: 'No group quota data is available',
+    failedToLoad: 'Failed to load group quotas',
+    accounts: '{known}/{total} accounts reported quota data',
+    knownAccounts: '{count} accounts reported this window',
+    resetAt: 'resets {time}',
+    updatedAt: 'Updated {time}',
+    unknown: 'No quota data yet. Some providers only expose usage after a successful request.',
+    status: {
+      available: 'Available',
+      partial: 'Partial',
+      unknown: 'Unknown'
+    }
+  },
+
   // Onboarding Tour
   onboarding: {
     restartTour: 'Restart Onboarding Tour',

@@ -277,6 +277,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/group-quotas',
+    name: 'GroupQuotas',
+    component: () => import('@/views/user/GroupQuotasView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Group Quotas',
+      titleKey: 'groupQuotas.title',
+      descriptionKey: 'groupQuotas.description'
+    }
+  },
+  {
     path: '/settings/mcp',
     name: 'MCP',
     component: () => import('@/views/user/MCPView.vue'),
