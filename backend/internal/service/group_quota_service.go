@@ -31,16 +31,16 @@ type GroupQuotaBalance struct {
 // GroupQuotaSummary is safe for ordinary users. It contains no account IDs,
 // account names, credentials, or upstream error text.
 type GroupQuotaSummary struct {
-	GroupID              int64               `json:"group_id"`
-	GroupName            string              `json:"group_name"`
-	Platform             string              `json:"platform"`
-	AccountCount         int                 `json:"account_count"`
-	AccountsWithQuota    int                 `json:"accounts_with_quota"`
-	Status               string              `json:"status"` // available, partial, unknown
-	Windows              []GroupQuotaWindow  `json:"windows"`
-	Balances             []GroupQuotaBalance `json:"balances,omitempty"`
-	FetchedAt            *time.Time          `json:"fetched_at,omitempty"`
-	I18n                 GroupI18n            `json:"-"`
+	GroupID           int64               `json:"group_id"`
+	GroupName         string              `json:"group_name"`
+	Platform          string              `json:"platform"`
+	AccountCount      int                 `json:"account_count"`
+	AccountsWithQuota int                 `json:"accounts_with_quota"`
+	Status            string              `json:"status"` // available, partial, unknown
+	Windows           []GroupQuotaWindow  `json:"windows"`
+	Balances          []GroupQuotaBalance `json:"balances,omitempty"`
+	FetchedAt         *time.Time          `json:"fetched_at,omitempty"`
+	I18n              GroupI18n           `json:"-"`
 }
 
 // GroupQuotaService aggregates the existing per-account quota fetcher over
