@@ -10,7 +10,7 @@
 
    ```bash
    git fetch upstream --no-tags
-   git fetch upstream 'refs/tags/*:refs/upstream-tags/*'
+   git fetch --no-tags upstream 'refs/tags/*:refs/upstream-tags/*'
    ```
 
    官方 Tag 存在 `refs/upstream-tags/`，避免覆盖 fork 中同名但指向定制提交的发布 Tag。不要强制覆盖已发布的 fork Tag。
