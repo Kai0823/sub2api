@@ -9,7 +9,10 @@ permissions:
 
 jobs:
   shell:
-    runs-on: macos-15
+    # The checks use fake container fixtures and shell/static validation. Keep
+    # them on the broadly available Intel runner; macos-15 can remain queued
+    # for the full 15-minute scheduling window on public forks.
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v6
       - name: Check deployment scripts
