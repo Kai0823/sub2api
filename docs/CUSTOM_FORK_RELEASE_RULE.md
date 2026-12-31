@@ -61,6 +61,116 @@
 
 8. 验证运行镜像、服务健康状态、网页登录和“分组额度”页面。
 
+## 已遇到的问题与原因
+
+### 1. Docker 命令提示 permission denied
+
+现象：
+
+```text
+permission denied while trying to connect to the Docker API at unix:///var/run/docker.sock
+```
+
+原因：当前 SSH 用户没有访问 Docker Socket 的权限。
+
+处理方式：临时给 Docker 命令加 `sudo`。如果希望永久免 `sudo`，执行：
+
+```bash
+sudo usermod -aG docker ubuntu
+newgrp docker
+```
+
+仍然无权限时退出 SSH 并重新登录。不要因此重新安装 Docker。
+
+### 2. 只执行 `docker compose pull` 但版本没有变化
+
+原因：生产环境的 `docker-compose.yml` 使用固定镜像标签。`pull` 只拉取配置中已有的标签，不会自动改成新版本。
+
+处理方式：先修改 `image`，再执行 `pull` 和 `up`：
+
+```bash
+sudo sed -i 's#ghcr.io/kai0823/sub2api:<OLD_VERSION>#ghcr.io/kai0823/sub2api:<NEW_VERSION>#' docker-compose.yml
+sudo docker compose pull sub2api
+sudo docker compose up -d --force-recreate sub2api
+```
+
+### 3. Release 构建报 `undefined: handlers` 和 `declared and not used: handlers`
+
+原因：自定义分组额度 Handler 被加入后，`wire_gen.go` 在创建 Router 之后才声明 `handlers`，形成先使用后声明；后面的声明又被 Go 判定为未使用。
+
+处理方式：先创建 `channelMonitorQuotaFetcher`、`GroupQuotaService`、`GroupQuotaHandler` 和 `handlers`，再传给 `server.ProvideRouter`。修改生成文件后必须重新运行 Release 构建。
+
+### 4. CI 的 GolangCI 报 `File is not properly formatted (gofmt)`
+
+原因：`group_quota_service.go` 的结构体字段对齐不是 Go 格式化后的结果。GitHub CI 开启了 gofmt 检查，本地肉眼看起来正确也会失败。
+
+处理方式：在提交前运行：
+
+```bash
+gofmt -w backend/internal/service/group_quota_service.go
+gofmt -l backend/internal/service/group_quota_service.go
+```
+
+第二条命令没有输出才可以提交。
+
+### 5. GitHub Actions 总状态失败，但应用检查实际通过
+
+原因：CI 中的 macOS `shell` Job 曾长时间排队，随后被 GitHub 取消；后端单元测试、集成测试、前端检查、GolangCI 和 Release 工具检查均已成功。
+
+判断方式：进入失败的 CI 运行，查看 Jobs 明细。若只有 `shell` 是 `cancelled`，而 `test`、`frontend`、`golangci-lint` 和 `release-helpers` 都是 `success`，这不是额度功能或 Go 构建失败。Release 工作流可以独立成功。
+
+### 6. Actions 页面显示 No workflows found 或没有运行记录
+
+原因：Fork 仓库默认可能没有启用 GitHub Actions，或者工作流首次运行前没有授权。
+
+处理方式：在 fork 的 `Actions` 页面点击启用工作流，确认 `Release` 工作流存在后再运行。不要在没有工作流运行记录时重复创建 Tag。
+
+### 7. 官方 Tag 与 fork 的定制 Tag 冲突
+
+原因：官方和 fork 可能都存在同名标签，例如 `v0.2.33`。如果直接执行 `git fetch upstream --tags`，本地标签可能被覆盖或指向错误提交。
+
+处理方式：把官方标签放到独立命名空间：
+
+```bash
+git fetch upstream --no-tags
+git fetch --no-tags upstream 'refs/tags/*:refs/upstream-tags/*'
+```
+
+不要强制移动已经发布的 fork Tag。发布新版本时使用新的版本号，并先确认远程没有同名 Tag。
+
+### 8. 更新按钮和 Fork 不是同一个来源
+
+原因：更新服务默认指向官方仓库。若 `backend/internal/service/update_service.go` 仍是 `Wei-Shaw/sub2api`，网站更新按钮会下载官方二进制并覆盖定制功能。
+
+处理方式：确认：
+
+```go
+githubRepo = "Kai0823/sub2api"
+```
+
+这项修改必须进入发布二进制，不能只改当前源码后直接使用旧镜像。
+
+### 9. 本地发布工具测试在 Windows 报权限或编码错误
+
+现象可能包括临时目录 `PermissionError`、YAML `gbk` 解码错误或找不到 `bash`。
+
+原因：项目 Release 工具按 GitHub Ubuntu runner 设计；Windows 本地 Python 默认编码和 Shell 环境不同。这些错误不代表 GitHub Actions 的 Linux 发布环境失败。
+
+处理方式：以 GitHub Actions 的 `release-helpers` 结果为准。若需要本地验证，使用 WSL 或 Linux 环境，并确保以 UTF-8 读取文件。
+
+### 10. 只看 Release 页面源码附件判断发布成功
+
+原因：GitHub 在没有正式 Release 资产时也可能显示源码压缩包。源码附件不代表 GoReleaser 已成功生成可运行二进制。
+
+判断方式：正式 Release 必须同时包含：
+
+- `sub2api_<VERSION>_linux_amd64.tar.gz`
+- `sub2api_<VERSION>_linux_arm64.tar.gz`
+- 其他目标平台包
+- `checksums.txt`
+
+缺少这些文件时不要更新生产服务器。
+
 ## 保护规则
 
 - 不直接在生产服务器执行 `git pull`。
