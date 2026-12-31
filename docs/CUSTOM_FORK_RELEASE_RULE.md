@@ -61,6 +61,30 @@
 
 8. 验证运行镜像、服务健康状态、网页登录和“分组额度”页面。
 
+## 发布前置检查与失败处理
+
+发布 Release 前，`CI` 至少必须满足以下结果：
+
+- `test`：`success`；
+- `frontend`：`success`；
+- `golangci-lint`：`success`；
+- `release-helpers`：`success`；
+- `shell`：`success`，或明确确认只是 GitHub macOS runner 排队/取消且同一次运行的其他检查全部成功。
+
+只要 `test`、`frontend`、`golangci-lint` 或 `release-helpers` 失败，就停止发布，先修复代码并重新推送。不要通过勾选版本不匹配选项绕过版本检查，也不要用旧 Tag 覆盖失败发布。
+
+如果只有 `shell` Job 显示 `cancelled`：
+
+1. 打开该 CI 运行的 Jobs 明细；
+2. 确认其他四项都是 `success`；
+3. 在 GitHub Actions 中对该运行选择 **Re-run failed jobs**；
+4. 如果重跑仍被取消，等待 GitHub runner 恢复后再次重跑；
+5. 不要把 macOS runner 的排队取消当成应用代码失败，也不要因此删除 Tag 或回滚定制代码。
+
+Release 工作流本身必须成功，并且 Release 页面必须有平台安装包和 `checksums.txt`。只有这两个条件都满足后，才允许更新生产服务器。发布操作完成后，把生产镜像标签固定到已验证的版本，并使用 `docker inspect` 检查实际运行镜像。
+
+项目已经生成 Darwin Intel 和 Apple Silicon 安装包。macOS CI 的单次 runner 取消属于外部调度问题，不代表 macOS 二进制或部署脚本不支持。
+
 ## 已遇到的问题与原因
 
 ### 1. Docker 命令提示 permission denied
