@@ -98,6 +98,8 @@
 4. 如果重跑仍被取消，等待 GitHub runner 恢复后再次重跑；
 5. 不要把 macOS runner 的排队取消当成应用代码失败，也不要因此删除 Tag 或回滚定制代码。
 
+判断依据：如果 Job 结束时间约为开始时间后 15 分钟，日志包中没有 `shell` 目录或任何 shell 步骤日志，而其他 Job 均已成功，说明 Job 在 macOS runner 分配阶段被取消，测试脚本甚至没有启动。该现象由 GitHub Hosted Runner 的容量或排队调度造成。
+
 Release 工作流本身必须成功，并且 Release 页面必须有平台安装包和 `checksums.txt`。只有这两个条件都满足后，才允许更新生产服务器。发布操作完成后，把生产镜像标签固定到已验证的版本，并使用 `docker inspect` 检查实际运行镜像。
 
 项目已经生成 Darwin Intel 和 Apple Silicon 安装包。macOS CI 的单次 runner 取消属于外部调度问题，不代表 macOS 二进制或部署脚本不支持。
