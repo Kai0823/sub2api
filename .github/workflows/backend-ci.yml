@@ -9,10 +9,10 @@ permissions:
 
 jobs:
   shell:
-    # The checks use fake container fixtures and shell/static validation. Keep
-    # them on the broadly available Intel runner; macos-15 can remain queued
-    # for the full 15-minute scheduling window on public forks.
-    runs-on: macos-14
+    # The checks use fake container fixtures and shell/static validation. Use
+    # GitHub's moving supported macOS label; fixed retired labels can be
+    # cancelled before a runner is assigned on public forks.
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6
       - name: Check deployment scripts
