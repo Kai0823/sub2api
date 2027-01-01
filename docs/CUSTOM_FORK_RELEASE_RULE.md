@@ -86,23 +86,13 @@
 - `frontend`：`success`；
 - `golangci-lint`：`success`；
 - `release-helpers`：`success`；
-- `shell`：`success`，或明确确认只是 GitHub macOS runner 排队/取消且同一次运行的其他检查全部成功。
+- 部署脚本检查已经合并到 Ubuntu `test` Job 中，不再单独依赖 macOS Hosted Runner。
 
 只要 `test`、`frontend`、`golangci-lint` 或 `release-helpers` 失败，就停止发布，先修复代码并重新推送。不要通过勾选版本不匹配选项绕过版本检查，也不要用旧 Tag 覆盖失败发布。
 
-如果只有 `shell` Job 显示 `cancelled`：
+`test` Job 中的部署脚本检查、后端测试和集成测试必须全部成功。Release 工作流本身也必须成功，并且 Release 页面必须有平台安装包和 `checksums.txt`。只有这些条件都满足后，才允许更新生产服务器。发布操作完成后，把生产镜像标签固定到已验证的版本，并使用 `docker inspect` 检查实际运行镜像。
 
-1. 打开该 CI 运行的 Jobs 明细；
-2. 确认其他四项都是 `success`；
-3. 在 GitHub Actions 中对该运行选择 **Re-run failed jobs**；
-4. 如果重跑仍被取消，等待 GitHub runner 恢复后再次重跑；
-5. 不要把 macOS runner 的排队取消当成应用代码失败，也不要因此删除 Tag 或回滚定制代码。
-
-判断依据：如果 Job 结束时间约为开始时间后 15 分钟，日志包中没有 `shell` 目录或任何 shell 步骤日志，而其他 Job 均已成功，说明 Job 在 macOS runner 分配阶段被取消，测试脚本甚至没有启动。该现象由 GitHub Hosted Runner 的容量或排队调度造成。
-
-Release 工作流本身必须成功，并且 Release 页面必须有平台安装包和 `checksums.txt`。只有这两个条件都满足后，才允许更新生产服务器。发布操作完成后，把生产镜像标签固定到已验证的版本，并使用 `docker inspect` 检查实际运行镜像。
-
-项目已经生成 Darwin Intel 和 Apple Silicon 安装包。macOS CI 的单次 runner 取消属于外部调度问题，不代表 macOS 二进制或部署脚本不支持。
+项目通过 Release 矩阵交叉构建并检查 Darwin Intel 和 Apple Silicon 安装包。部署脚本使用 Linux 上的 fake-container fixtures 做可重复的逻辑检查；这能验证脚本行为和 macOS 运行所需的路径、权限与参数逻辑，但不能替代真实 macOS Docker 环境的运行测试。
 
 ## 失败归档规则
 
@@ -185,9 +175,9 @@ gofmt -l backend/internal/service/group_quota_service.go
 
 ### 5. GitHub Actions 总状态失败，但应用检查实际通过
 
-原因：CI 中的 macOS `shell` Job 曾长时间排队，随后被 GitHub 取消；后端单元测试、集成测试、前端检查、GolangCI 和 Release 工具检查均已成功。
+原因：旧版本 CI 中的 macOS `shell` Job 曾长时间排队，随后被 GitHub 取消；后端单元测试、集成测试、前端检查、GolangCI 和 Release 工具检查均已成功。
 
-判断方式：进入失败的 CI 运行，查看 Jobs 明细。若只有 `shell` 是 `cancelled`，而 `test`、`frontend`、`golangci-lint` 和 `release-helpers` 都是 `success`，这不是额度功能或 Go 构建失败。Release 工作流可以独立成功。
+判断方式：这是旧提交的历史现象。新提交中部署脚本检查已经放入 Ubuntu `test` Job；如果新运行失败，应查看 `test` Job 中具体失败的步骤，而不是等待一个独立的 macOS runner。
 
 ### 6. Actions 页面显示 No workflows found 或没有运行记录
 
