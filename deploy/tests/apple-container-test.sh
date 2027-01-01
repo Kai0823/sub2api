@@ -34,7 +34,12 @@ export SUB2API_ENV_FILE="${ENV_FILE}"
 mkdir -p "${STATE_DIR}"
 
 "${SCRIPT}" init
-[[ "$(stat -f '%Lp' "${ENV_FILE}")" == "600" ]] || fail "init did not create a mode-600 env file"
+if [[ "$(uname -s)" == "Darwin" ]]; then
+    ENV_MODE="$(stat -f '%Lp' "${ENV_FILE}")"
+else
+    ENV_MODE="$(stat -c '%a' "${ENV_FILE}")"
+fi
+[[ "${ENV_MODE}" == "600" ]] || fail "init did not create a mode-600 env file"
 grep -q '^POSTGRES_PASSWORD=change_this_secure_password$' "${ENV_FILE}" && fail "init retained the placeholder password"
 
 chmod 644 "${ENV_FILE}"

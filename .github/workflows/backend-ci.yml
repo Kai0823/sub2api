@@ -9,10 +9,10 @@ permissions:
 
 jobs:
   shell:
-    # The checks use fake container fixtures and shell/static validation. Use
-    # GitHub's moving supported macOS label; fixed retired labels can be
-    # cancelled before a runner is assigned on public forks.
-    runs-on: macos-latest
+    # These checks use fake container fixtures and portable shell/static
+    # validation. Run them on the reliable Linux pool; Darwin binaries are
+    # verified separately by the release matrix.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - name: Check deployment scripts
